@@ -1,7 +1,12 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(cat src/components/About.jsx src/components/Contact.jsx src/components/Projects.jsx src/assets/json/chunk-text.json index.html vite.config.js src/main.jsx src/index.css | head -400; cat src/assets/json/projects.json; sed 's/=.*/=<redacted>/' .env; cat .gitignore; ls public; ls ~/Downloads | grep -i -E \"resume|kamath\" | head)",
+      "Read(//Users/naveenkamath/Downloads/**)",
+      "Bash(sed -i '' \"s/return TIME_MODES.includes\\(t\\) ? t : autoTimeMode\\(\\);/return TIME_MODES.includes\\(t\\) ? t : 'day';/; s/import { Engine, TIME_MODES, autoTimeMode } from/import { Engine, TIME_MODES } from/\" src/components/Game.jsx)",
+      "Bash(sed -i '' \"s/this.mode = opts.mode || autoTimeMode\\(\\);/this.mode = opts.mode || 'day';/\" src/game/engine.js)",
+      "Bash(xargs kill)"
     ]
   }
 }
