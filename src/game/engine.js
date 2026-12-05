@@ -17,7 +17,18 @@ export function autoTimeMode(date = new Date()) {
   return 'night';
 }
 
-const LEAF_COLORS = ['#e8953c', '#f2c25a', '#cf5a32', '#b8432e', '#f0a848'];
+const FG_TREE_Y = -34;
+// Tumbling leaf frames: [dx, dy, useDarkColour]
+const LEAF_FRAMES = [
+  [[0, 0, 0], [1, 0, 0], [1, 1, 1], [2, 1, 0]],
+  [[0, 0, 0], [1, 0, 0], [2, 0, 1]],
+  [[2, 0, 0], [1, 0, 0], [1, 1, 1], [0, 1, 0]],
+  [[1, 0, 1], [1, 1, 0]],
+];
+const LEAF_FRAMES_SMALL = [
+  [[0, 0, 0], [1, 0, 1]],
+  [[0, 0, 0]],
+];
 const FIREWORK_COLORS = ['#ff4b4b', '#bf2d33', '#ece6da', '#c3cad0', '#f2c14e'];
 const hash = (n) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -217,24 +228,9 @@ export class Engine {
     }
 
     if (this.reduced) return;
-    // Leaves (screen space, nudged by camera motion for parallax)
     const camDelta = this.camX - this.lastCam;
     this.lastCam = this.camX;
-    const want = Math.round(Math.min(46, this.W / 10));
-    while (this.leaves.length < want) {
-      this.leaves.push({
-        x: Math.random() * this.W, y: -Math.random() * this.H, vy: 9 + Math.random() * 10,
-        sway: Math.random() * 6, amp: 6 + Math.random() * 10, col: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)],
-        big: Math.random() < 0.3,
-      });
-    }
-    for (const l of this.leaves) {
-      l.y += l.vy * dt;
-      l.x += (Math.sin(this.t * 1.3 + l.sway) * l.amp + 4) * dt - camDelta * 1.15;
-      if (l.y > this.H + 2) { l.y = -3; l.x = Math.random() * this.W; }
-      if (l.x < -4) l.x += this.W + 8;
-      if (l.x > this.W + 4) l.x -= this.W + 8;
-    }
+    this.updateLeaves(dt);
     // Birds
     if (this.birds.length < 2 && Math.random() < dt * 0.15) {
       const dir = Math.random() < 0.5 ? 1 : -1;
@@ -377,9 +373,10 @@ export class Engine {
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
 
+    this.renderLeaves('mid');
     this.renderLighting();
     this.renderFgTrees();
-    this.renderLeaves();
+    this.renderLeaves('fg');
     this.renderFireworks();
     this.renderDing();
 
@@ -491,25 +488,97 @@ export class Engine {
     this.ctx.globalAlpha = 1;
   }
 
-  renderFgTrees() {
-    const { ctx, W } = this;
+  // Screen placement of the big framing trees (parallax 1.25).
+  fgTreeSlots() {
+    const { W } = this;
     const margin = W < 300 ? -46 : 16;
+    const slots = [];
     for (const s of this.world.stops) {
-      [-1, 1].forEach((side) => {
-        const img = this.fgTinted[side < 0 ? 0 : 1];
+      for (const side of [-1, 1]) {
+        const k = side < 0 ? 0 : 1;
+        const img = this.world.fgTrees[k];
         const wx = s.x + (side * (W / 2 - margin)) / 1.25;
         const x = Math.round((wx - this.camX) * 1.25 + W / 2 - img.width / 2);
-        if (x > W || x + img.width < 0) return;
-        ctx.drawImage(img, x, -34);
-      });
+        if (x > W || x + img.width < 0) continue;
+        slots.push({ k, wx, x, img });
+      }
     }
+    return slots;
   }
 
-  renderLeaves() {
-    for (const l of this.leaves) {
-      px(this.ctx, l.x, l.y, l.col);
-      if (l.big) px(this.ctx, l.x + 1, l.y, l.col);
+  renderFgTrees() {
+    for (const slot of this.fgTreeSlots()) this.ctx.drawImage(this.fgTinted[slot.k], slot.x, FG_TREE_Y);
+  }
+
+  // Leaves are born inside canopies, tumble down, land, and fade.
+  // `ax` anchors a leaf to its tree so it follows that tree's parallax.
+  updateLeaves(dt) {
+    const w = this.world;
+    const cap = 90;
+    const spawn = (kind, ax, img, baseY, groundY) => {
+      if (this.leaves.length >= cap || !img.canopy) return;
+      const cp = img.canopy;
+      const colors = img.leafColors[Math.floor(Math.random() * img.leafColors.length)];
+      this.leaves.push({
+        kind, ax,
+        ox: cp.x0 + 4 + Math.random() * Math.max(1, cp.x1 - cp.x0 - 8),
+        y: baseY + cp.y0 + (0.35 + Math.random() * 0.55) * (cp.y1 - cp.y0),
+        vy: 7 + Math.random() * 7,
+        ph: Math.random() * 10,
+        amp: 5 + Math.random() * 9,
+        spin: 3 + Math.random() * 4,
+        groundY,
+        col: colors[0],
+        dark: colors[1],
+        rest: 0,
+      });
+    };
+    // Big foreground trees shed the most.
+    for (const slot of this.fgTreeSlots()) {
+      if (Math.random() < dt * 2.6) spawn('fg', slot.wx, slot.img, FG_TREE_Y, this.H - 2 - Math.random() * 26);
     }
+    // Trees along the paths.
+    const left = this.camX - this.W / 2 - 60;
+    const right = this.camX + this.W / 2 + 60;
+    for (const p of w.props) {
+      if (p.kind !== 'tree' || !p.img.canopy || p.x > right || p.x + p.img.width < left) continue;
+      if (Math.random() < dt * 0.3) {
+        const top = p.bottom - p.img.height;
+        spawn('mid', p.x, p.img, top, Math.min(268, p.bottom + 4 + Math.random() * 46));
+      }
+    }
+    for (const l of this.leaves) {
+      if (l.rest > 0) { l.rest += dt; continue; }
+      l.y += l.vy * dt;
+      l.ox += (Math.sin(this.t * 1.5 + l.ph) * l.amp + 3) * dt;
+      if (l.y >= l.groundY) { l.y = l.groundY; l.rest = dt; }
+    }
+    this.leaves = this.leaves.filter((l) => l.rest < 6);
+  }
+
+  renderLeaves(kind) {
+    const { ctx, W } = this;
+    const night = this.mode === 'night';
+    for (const l of this.leaves) {
+      if (l.kind !== kind) continue;
+      let x;
+      let y;
+      if (kind === 'fg') {
+        const tw = this.world.fgTrees[0].width;
+        x = Math.round((l.ax - this.camX) * 1.25 + W / 2 - tw / 2 + l.ox);
+        y = Math.round(l.y);
+      } else {
+        x = this.sx(l.ax + l.ox);
+        y = Math.round(l.y + this.base);
+      }
+      if (x < -4 || x > W + 4) continue;
+      const fade = l.rest > 4.5 ? Math.max(0, 1 - (l.rest - 4.5) / 1.5) : 1;
+      ctx.globalAlpha = fade * (kind === 'fg' && night ? 0.55 : 1);
+      const frame = l.rest > 0 ? 1 : Math.floor(this.t * l.spin + l.ph) % 4;
+      const shape = kind === 'fg' ? LEAF_FRAMES[frame] : LEAF_FRAMES_SMALL[frame % 2];
+      for (const [dx, dy, d] of shape) px(ctx, x + dx, y + dy, d ? l.dark : l.col);
+    }
+    ctx.globalAlpha = 1;
   }
 
   renderBirds() {

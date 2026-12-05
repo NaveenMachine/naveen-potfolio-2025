@@ -81,7 +81,7 @@ export function makeTree({ seed = 1, cw = 48, ch = 44, trunkH = 26, trunkW = 4, 
         const dx = x + 0.5 - q.x;
         const dy = y + 0.5 - q.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        const edge = (fine(x / 2.1, y / 2.1) - 0.5) * 0.4 * q.r;
+        const edge = (fine(x / 2.1, y / 2.1) - 0.5) * 0.28 * q.r;
         if (dist > q.r + edge) continue;
         const lx = (dx / q.r) * dir;
         const ly = dy / q.r;
@@ -107,8 +107,8 @@ export function makeTree({ seed = 1, cw = 48, ch = 44, trunkH = 26, trunkW = 4, 
       if (ri < 0) continue;
       let level = levelMap[i];
       const depth = y / ch;
-      if (depth > 0.7 && bayer(x, y) < (depth - 0.7) * 3) level += 1;
-      if (!filled(x, y + 1)) level = 4;
+      if (depth > 0.78 && bayer(x, y) < (depth - 0.78) * 2) level += 1;
+      if (!filled(x, y + 1)) level = Math.max(level, 3);
       else if (!filled(x, y - 1) || !filled(x - dir, y)) level = Math.max(0, level - 1);
       level = Math.min(4, level);
       let [R8, G8, B8] = RAMP_RGB[ri][level];
