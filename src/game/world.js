@@ -209,6 +209,7 @@ export function buildWorld() {
     return {
       x: minX + r() * (maxX - minX),
       y: back ? Y.backPath + 2 : Y.feet - 1 + Math.floor(r() * 3),
+      back,
       dir: r() < 0.5 ? -1 : 1,
       speed: 8 + r() * 9,
       phase: r() * 10,
@@ -216,6 +217,16 @@ export function buildWorld() {
       pauseUntil: 0,
     };
   });
+  // The back footpath stops at Mirror Lake's rim; nobody walks on water.
+  const water = stops
+    .filter((st) => st.lm.extras && st.lm.extras.pond)
+    .map((st) => [st.lm.left + st.lm.extras.pond.x0 - 6, st.lm.left + st.lm.extras.pond.x1 + 6]);
+  for (const n of npcs) {
+    if (!n.back) continue;
+    for (const [a, b] of water) {
+      if (n.x > a - 8 && n.x < b) n.x = n.x - a < b - n.x ? a - 8 : b;
+    }
+  }
   const squirrel = makeSquirrel();
   const squirrels = [1, 3, 5, 7].map((i) => ({
     home: xs[i] - 70 + r() * 140,
@@ -238,6 +249,7 @@ export function buildWorld() {
     lamps,
     fgTrees,
     npcs,
+    water,
     squirrels,
     squirrelSprite: squirrel,
     bird: makeBird(),

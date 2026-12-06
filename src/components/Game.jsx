@@ -260,9 +260,9 @@ export default function Game({ onClassic }) {
                 onClick={() => go(i)}
                 aria-label={`${s.name}: ${s.label}`}
                 aria-current={i === target ? 'location' : undefined}
-                title={`${s.name} · ${s.label}`}
               >
                 <PixelIcon name={s.icon} />
+                <span className="tip" aria-hidden="true">{s.label}</span>
                 {i === target && <span className="you" aria-hidden="true" />}
               </button>
             </li>

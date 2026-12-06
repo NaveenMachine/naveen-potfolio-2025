@@ -259,7 +259,13 @@ export class Engine {
     // Students
     for (const n of w.npcs) {
       if (this.t < n.pauseUntil) continue;
-      n.x += n.dir * n.speed * dt;
+      const next = n.x + n.dir * n.speed * dt;
+      // Back-path walkers turn around at the lake instead of crossing it (sprite is 7px wide).
+      if (n.back && w.water.some(([a, b]) => next + 7 > a && next < b)) {
+        n.dir = -n.dir;
+        continue;
+      }
+      n.x = next;
       n.phase += (n.speed * dt) / 5;
       if (n.x > w.maxX) n.x = w.minX;
       if (n.x < w.minX) n.x = w.maxX;

@@ -280,6 +280,41 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 0 0 2px var(--ink);
   animation: bob 900ms steps(2) infinite;
 }
+/* No notch mask here, so tooltips can hang below the bar. */
+.stopbar ul.pixel-box { clip-path: none; }
+.stopbar .tip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 6px 10px 4px;
+  white-space: nowrap;
+  font-family: var(--font-label);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: var(--navy);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--navy-3), inset 0 -3px 0 var(--scarlet);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.stopbar .tip::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 8px;
+  height: 6px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.stopbar button:hover .tip,
+.stopbar button:focus-visible .tip { opacity: 1; visibility: visible; }
 .loc-chip {
   font-family: var(--font-label);
   font-size: 11px;
