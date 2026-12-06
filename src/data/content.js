@@ -26,8 +26,8 @@ export const ABOUT = {
   stats: [
     { value: '2028', label: 'B.S./M.S. CSE' },
     { value: 'JPMC', label: 'Full-time return offer' },
+    { value: '8,600+', label: 'Users on RankTheRivalry.com' },
     { value: '3', label: 'Ohio State research labs' },
-    { value: '205K', label: 'Votes on RankTheRivalry' },
   ],
 };
 
@@ -57,6 +57,42 @@ export const SKILLS = {
 };
 
 export const RESEARCH = [
+  {
+    org: 'Ohio State Systems & AI Lab',
+    role: 'Research Assistant II',
+    dates: 'Sept 2025 – Present',
+    title: 'Ground truth for corn residue segmentation',
+    summary:
+      'Picking up a rejected CVPR-workshop paper and producing the ground truth its reviewers asked for.',
+    stats: [
+      { value: '300', label: 'ground-truth masks' },
+      { value: '150 hrs', label: 'of hand-labeling avoided' },
+      { value: '50+', label: 'students mentored' },
+    ],
+    story: [
+      {
+        h: 'The problem',
+        p: 'A grad student in my lab submitted a paper on corn residue segmentation to a CVPR workshop. It was rejected, and they graduated before they could address the reviews, so I picked it up. The main criticism was that the paper had no ground truth to compare its results against. My task: produce 300 ground-truth masks to validate the final model.',
+      },
+      {
+        h: 'Why it was hard',
+        p: 'Labeling corn residue by hand takes about 30 minutes an image, or 150 hours of work, and hand labels still aren’t very accurate, because residue is thin, scattered texture and not a clean object.',
+      },
+      {
+        h: 'What I tried',
+        p: 'Zero-shot SAM3 failed, because it is built to find objects, not texture. A fine-tuned DINOv3 failed too: the positional information in its features kept it from learning residue as a texture. Then I tried INSID3, a recent CVPR method that segments from a labeled example using frozen DINOv3 features, and the results were promising.',
+      },
+      {
+        h: 'Where it landed',
+        p: 'I tuned the input size, PCA, clustering, and sliced inference until a faculty member in Ohio State’s agriculture college accepted the masks as ground truth. I’m now rewriting the paper for submission to another conference.',
+      },
+      {
+        h: 'Also',
+        p: 'I’ve mentored 50+ students, including 19 high schoolers with no prior CS background who built DINOv3-based classifiers over four months, and students at hackathons. I’ve also curated 50+ datasets and fine-tuned vision transformers (YOLOv11, DINOv3) for real-time object detection.',
+      },
+    ],
+    tech: ['DINOv3', 'INSID3', 'SAM3', 'DeepLabV3+', 'YOLOv11', 'PyTorch'],
+  },
   {
     org: 'Ohio State NLP Lab',
     role: 'Research Assistant',
@@ -88,42 +124,6 @@ export const RESEARCH = [
       },
     ],
     tech: ['LLM Evaluation', 'Agent Safety', 'Ohio Supercomputer Center', 'Python'],
-  },
-  {
-    org: 'Ohio State Systems & AI Lab',
-    role: 'Research Assistant II',
-    dates: 'Sept 2025 – Present',
-    title: 'Ground truth for corn residue segmentation',
-    summary:
-      'Picking up a rejected CVPR-workshop paper and producing the ground truth its reviewers asked for.',
-    stats: [
-      { value: '300', label: 'ground-truth masks' },
-      { value: '150 hrs', label: 'of hand-labeling avoided' },
-      { value: '19', label: 'high schoolers mentored' },
-    ],
-    story: [
-      {
-        h: 'The problem',
-        p: 'A grad student in my lab submitted a paper on corn residue segmentation to a CVPR workshop. It was rejected, and they graduated before they could address the reviews, so I picked it up. The main criticism was that the paper had no ground truth to compare its results against. My task: produce 300 ground-truth masks to validate the final model.',
-      },
-      {
-        h: 'Why it was hard',
-        p: 'Labeling corn residue by hand takes about 30 minutes an image, or 150 hours of work, and hand labels still aren’t very accurate, because residue is thin, scattered texture and not a clean object.',
-      },
-      {
-        h: 'What I tried',
-        p: 'Zero-shot SAM3 failed, because it is built to find objects, not texture. A fine-tuned DINOv3 failed too: the positional information in its features kept it from learning residue as a texture. Then I tried INSID3, a recent CVPR method that segments from a labeled example using frozen DINOv3 features, and the results were promising.',
-      },
-      {
-        h: 'Where it landed',
-        p: 'I tuned the input size, PCA, clustering, and sliced inference until a faculty member in Ohio State’s agriculture college accepted the masks as ground truth. I’m now rewriting the paper for submission to another conference.',
-      },
-      {
-        h: 'Also',
-        p: 'I mentored 19 high school students with no prior CS background over four months as they built DINOv3-based classifiers, and I’ve curated 50+ datasets and fine-tuned vision transformers (YOLOv11, DINOv3) for real-time object detection.',
-      },
-    ],
-    tech: ['DINOv3', 'INSID3', 'SAM3', 'DeepLabV3+', 'YOLOv11', 'PyTorch'],
   },
   {
     org: 'Ohio State Wexner Medical Center',

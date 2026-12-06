@@ -8,7 +8,10 @@ const SKY = {
   sunset: ['#2e2a5c', '#46336f', '#6e3f7b', '#9e4c78', '#ca626c', '#e8855f', '#f4a95f', '#f8cb7a'],
   night: ['#060918', '#0a0f25', '#0e1531', '#131b3c', '#182246', '#1e2950', '#253159', '#2c3962'],
 };
-export const TIME_MODES = ['day', 'sunset', 'night'];
+// 'auto' ties the time of day to the walk: day at the Oval, dusk mid-campus, night at the stadium.
+export const TIME_MODES = ['auto', 'day', 'sunset', 'night'];
+const SKY_ORDER = ['day', 'sunset', 'night'];
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 export function autoTimeMode(date = new Date()) {
   const h = date.getHours();
@@ -35,6 +38,34 @@ const hash = (n) => {
   return x - Math.floor(x);
 };
 
+// A copy of a landmark where only the glass inside each window glows, so frames and
+// mullions stay visible when the window is lit.
+function litCopy(lm) {
+  const [c, ctx] = makeCanvas(lm.w, lm.h);
+  ctx.drawImage(lm.c, 0, 0);
+  const img = ctx.getImageData(0, 0, lm.w, lm.h);
+  const d = img.data;
+  for (const l of lm.lights) {
+    if (l.sign || l.lamp || l.blink) continue;
+    for (let y = l.y; y < l.y + l.h; y++) {
+      for (let x = l.x; x < l.x + l.w; x++) {
+        const i = (y * lm.w + x) * 4;
+        if (d[i + 3] === 0) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+        const glass = b - r > 35 || (l.interior && lum < 70);
+        if (!glass) continue;
+        let col;
+        if (l.screen) col = lum > 150 ? [214, 238, 255] : [166, 214, 255];
+        else col = lum > 150 ? [255, 241, 194] : [255, 216, 134];
+        d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
 export class Engine {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
@@ -42,9 +73,11 @@ export class Engine {
     this.opts = opts;
     this.reduced = !!opts.reducedMotion;
     this.world = buildWorld();
+    for (const st of this.world.stops) st.lm.lit = litCopy(st.lm);
     this.naveen = makeNaveen();
     this.bell = makeBell();
-    this.mode = opts.mode || 'day';
+    this.mode = opts.mode || 'auto';
+    this.tod = 0;
     this.idx = opts.initial || 0;
     this.leaves = [];
     this.birds = [];
@@ -92,6 +125,7 @@ export class Engine {
     this.canvas.style.height = `${this.H * s}px`;
     this.ctx.imageSmoothingEnabled = false;
     [this.layer, this.lctx] = makeCanvas(this.W, this.H);
+    [this.fgLayer, this.fgctx] = makeCanvas(this.W, this.H);
     this.buildSky();
     const root = document.documentElement.style;
     root.setProperty('--px', `${s}px`);
@@ -117,7 +151,27 @@ export class Engine {
 
   setMode(mode) {
     this.mode = mode;
-    this.buildSky();
+  }
+
+  // Time of day as a number: 0 = day, 1 = dusk, 2 = night.
+  computeTod() {
+    if (this.mode === 'day') return 0;
+    if (this.mode === 'sunset') return 1;
+    if (this.mode === 'night') return 2;
+    const xs = this.world.stops.map((st) => st.x);
+    const c = this.camX;
+    let f = 0;
+    if (c >= xs[xs.length - 1]) f = xs.length - 1;
+    else if (c > xs[0]) {
+      let i = 0;
+      while (c >= xs[i + 1]) i++;
+      f = i + (c - xs[i]) / (xs[i + 1] - xs[i]);
+    }
+    // Day through Thompson Library, dusk by Dreese Labs, night from Ohio Stadium on.
+    if (f <= 2) return 0;
+    if (f < 4) return (f - 2) / 2;
+    if (f < 5) return 1 + (f - 4);
+    return 2;
   }
 
   // ---- navigation -----------------------------------------------------------
@@ -200,6 +254,7 @@ export class Engine {
     }
     const target = this.camTarget();
     this.camX += (target - this.camX) * Math.min(1, dt * (this.reduced ? 60 : 5));
+    this.tod = this.computeTod();
 
     // Students
     for (const n of w.npcs) {
@@ -261,9 +316,13 @@ export class Engine {
 
   // ---- drawing --------------------------------------------------------------
   buildSky() {
+    this.skies = Object.fromEntries(SKY_ORDER.map((m) => [m, this.skyFor(m)]));
+  }
+
+  skyFor(mode) {
     const { W, H, base } = this;
     const [c, ctx] = makeCanvas(W, H);
-    const pal = SKY[this.mode];
+    const pal = SKY[mode];
     const horizon = base + Y.lawn;
     const bandH = horizon / pal.length;
     for (let y = 0; y < H; y++) {
@@ -277,14 +336,14 @@ export class Engine {
       }
     }
     const r = rng(77);
-    if (this.mode === 'day') {
+    if (mode === 'day') {
       const sx = Math.round(W * 0.64);
       const sy = base + 24;
       dither(ctx, sx - 16, sy - 16, 33, 33, '#cfe2f6');
       disc(ctx, sx, sy, 13, '#e3eefa');
       disc(ctx, sx, sy, 10, '#fff4cf');
       disc(ctx, sx, sy, 8, '#fffbe8');
-    } else if (this.mode === 'sunset') {
+    } else if (mode === 'sunset') {
       const sx = Math.round(W * 0.3);
       const sy = horizon - 14;
       disc(ctx, sx, sy, 20, '#f7b765');
@@ -303,23 +362,24 @@ export class Engine {
       disc(ctx, mx, my, 9, '#f3edd6');
       disc(ctx, mx + 4, my - 3, 8, pal[1]);
     }
-    this.sky = c;
-    this.fgTinted = this.world.fgTrees.map((img) => {
-      if (this.mode === 'day') return img;
-      const [tc, tctx] = makeCanvas(img.width, img.height);
-      tctx.drawImage(img, 0, 0);
-      tctx.globalCompositeOperation = 'source-atop';
-      this.tint(tctx, img.width, img.height);
-      return tc;
-    });
+    return c;
   }
 
+  // Dusk/night colour wash, blended continuously by this.tod.
   tint(ctx, W, H) {
-    const night = this.mode === 'night';
-    ctx.fillStyle = night ? 'rgba(14, 20, 58, 0.62)' : 'rgba(150, 70, 90, 0.22)';
+    const t = this.tod;
+    if (t <= 0.001) return;
+    const night = clamp01(t - 1);
+    const dusk = clamp01(t);
+    const R = Math.round(150 + (14 - 150) * night);
+    const G = Math.round(70 + (20 - 70) * night);
+    const B = Math.round(90 + (58 - 90) * night);
+    const A = 0.26 * dusk + (0.62 - 0.26) * night;
+    ctx.fillStyle = `rgba(${R}, ${G}, ${B}, ${A.toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
-    if (!night) {
-      ctx.fillStyle = 'rgba(255, 150, 70, 0.12)';
+    const warm = 0.12 * (t <= 1 ? t : 2 - t);
+    if (warm > 0.005) {
+      ctx.fillStyle = `rgba(255, 150, 70, ${warm.toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
     }
   }
@@ -332,7 +392,14 @@ export class Engine {
     const main = this.ctx;
     const { W, H, base, world: w } = this;
     const cam = this.camX;
-    main.drawImage(this.sky, 0, 0);
+    const k = Math.min(1, Math.floor(this.tod));
+    const frac = this.tod - k;
+    main.drawImage(this.skies[SKY_ORDER[k]], 0, 0);
+    if (frac > 0.003 && k < 2) {
+      main.globalAlpha = frac;
+      main.drawImage(this.skies[SKY_ORDER[k + 1]], 0, 0);
+      main.globalAlpha = 1;
+    }
 
     // Everything except the sky goes onto a transparent layer so dusk/night tint skips the sky.
     const ctx = this.lctx;
@@ -344,7 +411,7 @@ export class Engine {
       const cx = i * 173 + 40 + this.t * (2 + i * 0.6);
       const x = ((((cx - cam * 0.12) % span) + span) % span) - 80;
       const y = base + 14 + ((i * 37) % 70);
-      if (this.mode === 'night') ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 1 - 0.55 * clamp01(this.tod - 1);
       ctx.drawImage(cl, Math.round(x), y);
       ctx.globalAlpha = 1;
     });
@@ -376,7 +443,6 @@ export class Engine {
     this.renderLeaves('mid');
     this.renderLighting();
     this.renderFgTrees();
-    this.renderLeaves('fg');
     this.renderFireworks();
     this.renderDing();
 
@@ -445,6 +511,16 @@ export class Engine {
       const lm = s.lm;
       if (this.sx(lm.left) > this.W || this.sx(lm.left + lm.w) < 0) continue;
       const ex = lm.extras || {};
+      if (ex.crowd) {
+        // Fans hop up a pixel in small groups at their own rhythm, like a cheering student section.
+        const cr = ex.crowd;
+        for (let x = 0; x < lm.w; x++) {
+          if (cr.skip(x)) continue;
+          const fan = Math.floor(x / 2);
+          const jump = !this.reduced && Math.sin(this.t * (7 + (fan % 5)) + fan * 1.7) > 0.45 ? 1 : 0;
+          ctx.drawImage(cr.c, x, 0, 1, cr.rows, this.sx(lm.left + x), lm.top + cr.tops[x] + base - jump, 1, cr.rows);
+        }
+      }
       if (ex.pond) {
         const p = ex.pond;
         for (let k = 0; k < 14; k++) {
@@ -507,7 +583,17 @@ export class Engine {
   }
 
   renderFgTrees() {
-    for (const slot of this.fgTreeSlots()) this.ctx.drawImage(this.fgTinted[slot.k], slot.x, FG_TREE_Y);
+    const layer = this.ctx;
+    const fg = this.fgctx;
+    fg.clearRect(0, 0, this.W, this.H);
+    this.ctx = fg;
+    for (const slot of this.fgTreeSlots()) fg.drawImage(slot.img, slot.x, FG_TREE_Y);
+    this.renderLeaves('fg');
+    fg.globalCompositeOperation = 'source-atop';
+    this.tint(fg, this.W, this.H);
+    fg.globalCompositeOperation = 'source-over';
+    this.ctx = layer;
+    layer.drawImage(this.fgLayer, 0, 0);
   }
 
   // Leaves are born inside canopies, tumble down, land, and fade.
@@ -558,7 +644,6 @@ export class Engine {
 
   renderLeaves(kind) {
     const { ctx, W } = this;
-    const night = this.mode === 'night';
     for (const l of this.leaves) {
       if (l.kind !== kind) continue;
       let x;
@@ -573,7 +658,7 @@ export class Engine {
       }
       if (x < -4 || x > W + 4) continue;
       const fade = l.rest > 4.5 ? Math.max(0, 1 - (l.rest - 4.5) / 1.5) : 1;
-      ctx.globalAlpha = fade * (kind === 'fg' && night ? 0.55 : 1);
+      ctx.globalAlpha = fade;
       const frame = l.rest > 0 ? 1 : Math.floor(this.t * l.spin + l.ph) % 4;
       const shape = kind === 'fg' ? LEAF_FRAMES[frame] : LEAF_FRAMES_SMALL[frame % 2];
       for (const [dx, dy, d] of shape) px(ctx, x + dx, y + dy, d ? l.dark : l.col);
@@ -601,9 +686,11 @@ export class Engine {
   }
 
   renderLighting() {
-    if (this.mode === 'day') return;
+    if (this.tod <= 0.001) return;
     const { ctx, W, H, base } = this;
-    const night = this.mode === 'night';
+    const nightAmt = clamp01(this.tod - 1);
+    const night = nightAmt > 0.35;
+    const litFrac = this.tod < 0.45 ? 0 : Math.min(0.68, (this.tod - 0.45) * 0.45);
     ctx.globalCompositeOperation = 'source-atop';
     this.tint(ctx, W, H);
     ctx.globalCompositeOperation = 'source-over';
@@ -613,17 +700,12 @@ export class Engine {
       lm.lights.forEach((l, i) => {
         const x = this.sx(lm.left + l.x);
         const y = lm.top + l.y + base;
-        if (l.sign) { ctx.drawImage(lm.c, l.x, l.y, l.w, l.h, x, y, l.w, l.h); return; }
+        if (l.sign) { if (this.tod > 0.5) ctx.drawImage(lm.c, l.x, l.y, l.w, l.h, x, y, l.w, l.h); return; }
         if (l.blink) { if (Math.floor(this.t * 1.5) % 2 === 0) px(ctx, x, y, '#ff4b4b'); return; }
         if (l.lamp) { if (night) { rect(ctx, x, y, l.w, l.h, '#fff3c4'); this.glow(x + l.w / 2, y + 4, 26); } return; }
-        const lit = hash(i + s.x) < (night ? 0.68 : 0.3);
+        const lit = hash(i + s.x) < litFrac;
         if (!lit) return;
-        ctx.fillStyle = l.screen ? '#a6d6ff' : '#ffd886';
-        ctx.fillRect(x, y, l.w, l.h);
-        if (l.w > 4 && l.h > 4) {
-          ctx.fillStyle = '#fff1c2';
-          ctx.fillRect(x + 1, y + 1, Math.max(1, Math.floor(l.w / 3)), 1);
-        }
+        ctx.drawImage(lm.lit, l.x, l.y, l.w, l.h, x, y, l.w, l.h);
       });
     }
     if (night) {

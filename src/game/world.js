@@ -152,7 +152,8 @@ export function buildWorld() {
   const maxX = xs[xs.length - 1] + 700;
   const r = rng(2026);
 
-  const far = farLayer(minX * 0.5 - 500, maxX * 0.5 + 500, xs[4]);
+  const industryX = stops.find((s) => s.id === 'industry').x;
+  const far = farLayer(minX * 0.5 - 500, maxX * 0.5 + 500, industryX);
   const hills = hillsLayer(minX * 0.3 - 500, maxX * 0.3 + 500);
   const clouds = Array.from({ length: 5 }, (_, i) => makeCloud({ seed: 50 + i, w: 44 + i * 9, h: 16 + (i % 3) * 4 }));
 

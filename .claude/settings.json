@@ -6,7 +6,8 @@
       "Read(//Users/naveenkamath/Downloads/**)",
       "Bash(sed -i '' \"s/return TIME_MODES.includes\\(t\\) ? t : autoTimeMode\\(\\);/return TIME_MODES.includes\\(t\\) ? t : 'day';/; s/import { Engine, TIME_MODES, autoTimeMode } from/import { Engine, TIME_MODES } from/\" src/components/Game.jsx)",
       "Bash(sed -i '' \"s/this.mode = opts.mode || autoTimeMode\\(\\);/this.mode = opts.mode || 'day';/\" src/game/engine.js)",
-      "Bash(xargs kill)"
+      "Bash(xargs kill)",
+      "Bash(python3 -)"
     ]
   }
 }

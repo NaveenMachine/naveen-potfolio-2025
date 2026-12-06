@@ -7,7 +7,7 @@ import { SECTIONS } from './sectionMap.js';
 import PixelIcon from './PixelIcon.jsx';
 import resume from '../assets/resume.pdf';
 
-const TIME_LABEL = { day: 'Day', sunset: 'Dusk', night: 'Night' };
+const TIME_LABEL = { auto: 'Auto', day: 'Day', sunset: 'Dusk', night: 'Night' };
 
 function indexFromHash() {
   const id = window.location.hash.replace('#', '');
@@ -17,7 +17,7 @@ function indexFromHash() {
 
 function initialTime() {
   const t = new URLSearchParams(window.location.search).get('time');
-  return TIME_MODES.includes(t) ? t : 'day';
+  return TIME_MODES.includes(t) ? t : 'auto';
 }
 
 function isTyping(el) {
@@ -226,7 +226,6 @@ export default function Game({ onClassic }) {
       {/* Title billboard, anchored to the Oval in world space */}
       <div className="billboard-anchor" ref={billboardRef}>
         <div className="bb-column">
-          <div className="ribbon">Unofficial fan-made portfolio · not affiliated with The Ohio State University</div>
           <div className="board">
             <div className="board-inner">
               <span className="board-kicker">— {HERO.kicker} —</span>
@@ -244,7 +243,7 @@ export default function Game({ onClassic }) {
             <p>{HERO.blurb}</p>
           </div>
           <button type="button" className="btn btn-play" onClick={() => go(1)}>Play ▶</button>
-          <button type="button" className="link-btn" onClick={onClassic}>In a hurry? Classic view</button>
+          <button type="button" className="btn btn-ghost btn-classic" onClick={onClassic}>In a hurry? Classic view ▶</button>
         </div>
       </div>
 

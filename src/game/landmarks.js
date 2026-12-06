@@ -368,13 +368,19 @@ export function ohioStadium(seed = 66) {
   rect(ctx, 372, 27, 2, 10, '#3a3d4c');
 
   // Horseshoe stands with crowd
+  // The fans live on their own canvas so the engine can make them jump.
   const crowd = ['#bf2d33', '#bf2d33', '#bf2d33', '#ece6da', '#9aa3ab', '#2a2a30', '#d9a77c', '#8d5a3b'];
+  const CROWD_ROWS = 16;
+  const [crowdC, crowdCtx] = makeCanvas(w, CROWD_ROWS);
+  const crowdTops = new Int16Array(w);
   for (let x = 0; x < w; x++) {
     const top = Math.round(20 + 18 * Math.cos(((x - 220) / 220) * (Math.PI / 2)));
+    crowdTops[x] = top + 2;
     rect(ctx, x, top, 1, 2, '#e3ddd0');
     for (let y = top + 2; y < 80; y++) {
       if (y < top + 18) {
-        px(ctx, x, y, r() < 0.72 ? crowd[Math.floor(r() * crowd.length)] : '#7f796f');
+        px(ctx, x, y, '#6f6a62');
+        if (r() < 0.72) px(crowdCtx, x, y - top - 2, crowd[Math.floor(r() * crowd.length)]);
       } else {
         px(ctx, x, y, (y - top) % 6 === 0 ? '#a29c90' : '#b5afa4');
       }
@@ -405,23 +411,88 @@ export function ohioStadium(seed = 66) {
     }
   }
 
-  // Rotunda
-  for (let j = 0; j < 14; j++) {
-    const half = Math.round(Math.sqrt(1 - ((14 - j) / 15) ** 2) * 72);
-    rect(ctx, 220 - half, 30 + j, half * 2, 1, j < 3 ? '#a9bbb2' : j % 4 === 0 ? '#7f938a' : '#8fa39a');
+  // Rotunda: the real north entrance, a coffered half-dome over three tall arches.
+  const ROT = { ...STADIUM, base: '#ddd5c3' };
+  stoneWall(ctx, 146, 24, 148, base - 24, r, ROT, 12, 6);
+  rect(ctx, 150, 19, 140, 1, '#7a7468');
+  for (let x = 150; x <= 290; x += 6) rect(ctx, x, 19, 1, 5, '#7a7468');
+  rect(ctx, 144, 24, 152, 2, '#efe8da');
+  rect(ctx, 150, 27, 140, 9, '#e7e0d0');
+  engrave(ctx, 'OHIO STADIUM', 220, 29, '#9c8f74', '#fbf6ea', 2);
+
+  // Half-dome recess
+  const dcx = 220;
+  const dcy = 92;
+  const R_IN = 51;
+  const R_OUT = 54;
+  for (let y = dcy - R_OUT; y <= dcy; y++) {
+    for (let x = dcx - R_OUT; x <= dcx + R_OUT; x++) {
+      const d = Math.hypot(x - dcx, y - dcy);
+      if (d > R_OUT) continue;
+      let col;
+      if (d > R_OUT - 0.8) col = '#b8ae98';
+      else if (d > R_IN) col = '#ece5d6';
+      else if (d > R_IN - 5) col = bayer(x, y) < (d - (R_IN - 5)) / 5 ? '#b3a993' : '#c6bca6';
+      else col = bayer(x, y) < 0.15 ? '#cbc2ad' : '#d6cdb8';
+      px(ctx, x, y, col);
+    }
   }
-  stoneWall(ctx, 148, 44, 144, base - 44, r, { ...STADIUM, base: '#ddd5c3' }, 12, 6);
-  rect(ctx, 146, 44, 148, 2, '#efe8da');
-  rect(ctx, 150, 52, 140, 11, '#e7e0d0');
-  engrave(ctx, 'OHIO STADIUM', 220, 55, '#9c8f74', '#fbf6ea', 2);
-  for (const ax of [180, 220, 260]) {
-    rect(ctx, ax - 11, 76, 23, base - 6 - 76, '#2e2c33');
-    disc(ctx, ax, 76, 11, '#2e2c33');
-    for (let y = 70; y < base - 6; y += 5) rect(ctx, ax - 10, y, 21, 1, '#5b6a7a');
-    for (let x = ax - 8; x <= ax + 8; x += 4) rect(ctx, x, 68, 1, base - 6 - 68, '#5b6a7a');
-    lights.push({ x: ax - 10, y: 70, w: 21, h: base - 6 - 70 });
+  const rings = [[44, 11, 5], [34, 9, 4], [25, 7, 4], [17, 5, 3]];
+  for (const [rad, n, size] of rings) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.PI + ((i + 0.5) / n) * Math.PI;
+      const cx = Math.round(dcx + Math.cos(ang) * rad);
+      const cy = Math.round(dcy + Math.sin(ang) * rad);
+      if (cy > dcy - 4) continue;
+      const h = Math.floor(size / 2);
+      rect(ctx, cx - h - 1, cy - h - 1, size + 2, size + 2, '#a89e88');
+      rect(ctx, cx - h, cy - h, size, size, '#2c3550');
+      if (size >= 4) {
+        rect(ctx, cx - 1, cy - 1, 2, 2, '#e07a3a');
+        px(ctx, cx - 1, cy - 1, '#f2a65a');
+      } else {
+        px(ctx, cx, cy, '#e07a3a');
+      }
+    }
   }
-  for (const p of [164, 198, 238, 272]) rect(ctx, p, 64, 5, base - 64, '#ece5d6');
+
+  // Scarlet scalloped bunting under the dome (and on the side towers)
+  const bunting = (x0, x1, y) => {
+    for (let x = x0; x <= x1; x++) {
+      const dip = Math.round(Math.abs(Math.sin(((x - x0) / 7) * Math.PI)) * 2);
+      rect(ctx, x, y, 1, 2 + dip, '#a5242a');
+      if ((x - x0) % 7 === 3) px(ctx, x, y + 3 + dip, '#7e1a1f');
+    }
+  };
+  bunting(dcx - R_IN, dcx + R_IN, dcy);
+  bunting(149, 163, 72);
+  bunting(277, 291, 72);
+
+  // Tall slit windows on the side towers
+  for (const wx of [151, 157, 279, 285]) {
+    rect(ctx, wx - 1, 43, 5, 25, '#ece5d6');
+    rect(ctx, wx, 44, 3, 23, '#3d3a40');
+    rect(ctx, wx, 55, 3, 1, '#ece5d6');
+  }
+
+  // Three tall arched openings below the dome
+  for (const ax of [198, 220, 242]) {
+    rect(ctx, ax - 7, 107, 15, base - 6 - 107, '#ece5d6');
+    disc(ctx, ax, 107, 7, '#ece5d6');
+    rect(ctx, ax - 6, 108, 13, base - 6 - 108, '#2e2c33');
+    disc(ctx, ax, 108, 6, '#2e2c33');
+    if (ax === 220) {
+      rect(ctx, ax - 5, 114, 11, 26, '#3c4656');
+      for (let x = ax - 5; x <= ax + 5; x += 3) rect(ctx, x, 114, 1, 26, '#6d7c8e');
+      for (let y = 114; y <= 140; y += 4) rect(ctx, ax - 5, y, 11, 1, '#6d7c8e');
+    } else {
+      rect(ctx, ax - 6, 117, 13, 1, '#5a5660');
+      for (let x = ax - 6; x <= ax + 6; x += 3) rect(ctx, x, 114, 1, 3, '#5a5660');
+      rect(ctx, ax - 6, 138, 13, 1, '#5a5660');
+      for (let x = ax - 5; x <= ax + 5; x += 2) rect(ctx, x, 139, 1, base - 6 - 139, '#4a4650');
+    }
+  }
+  for (const wx of [172, 177, 182, 258, 263, 268]) rect(ctx, wx, 128, 2, 14, '#3d3a40');
   rect(ctx, 146, base - 6, 148, 6, '#cfc6b1');
   rect(ctx, 146, base - 6, 148, 1, '#efe8da');
 
@@ -440,7 +511,11 @@ export function ohioStadium(seed = 66) {
 
   return {
     c, w, h, bottom: 184, lights, door: { x: 220, w: 40 },
-    extras: { fireworks: { x: 220, y: 0 } },
+    extras: {
+      fireworks: { x: 220, y: 0 },
+      // Columns hidden behind the rotunda dome or the light-tower poles are skipped.
+      crowd: { c: crowdC, tops: crowdTops, rows: CROWD_ROWS, skip: (x) => (x >= 144 && x <= 296) || x === 13 || x === 14 || x === 425 || x === 426 },
+    },
   };
 }
 

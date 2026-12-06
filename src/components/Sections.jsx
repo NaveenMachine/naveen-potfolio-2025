@@ -90,27 +90,22 @@ export function AboutSection() {
   );
 }
 
-const BOOK_COLORS = ['#bb2a2f', '#2f5d8a', '#3f7a46', '#8a5a2b', '#5b3f86', '#b5832a', '#2d6b6b', '#7e1a1f'];
+// Thompson Library's card catalog: one drawer per toolkit, one index card per skill.
 export function SkillsSection() {
   return (
-    <div className="library">
-      <p className="muted">Every shelf in the stacks, sorted the way I use them.</p>
-      {SKILLS.shelves.map((shelf, si) => (
-        <div className="shelf" key={shelf.name}>
-          <h4 className="plaque">{shelf.name}</h4>
-          <ul className="books">
-            {shelf.items.map((it, k) => (
-              <li
-                key={it}
-                className={`book h${(k * 7 + si * 3) % 3}`}
-                style={{ '--book': BOOK_COLORS[(k * 5 + si * 3) % BOOK_COLORS.length] }}
-              >
-                {it}
-              </li>
-            ))}
+    <div className="catalog">
+      <p className="muted">Pulled from the card catalog: one drawer per toolkit.</p>
+      {SKILLS.shelves.map((drawer) => (
+        <section className="drawer" key={drawer.name} aria-label={drawer.name}>
+          <header className="drawer-face">
+            <h4 className="drawer-plate">{drawer.name}</h4>
+            <span className="drawer-count">{drawer.items.length} cards</span>
+            <span className="drawer-pull" aria-hidden="true" />
+          </header>
+          <ul className="cards">
+            {drawer.items.map((it) => <li className="card" key={it}>{it}</li>)}
           </ul>
-          <div className="plank" />
-        </div>
+        </section>
       ))}
       <p className="courses"><span className="label">Relevant courses</span> {SKILLS.courses.join(' · ')}</p>
     </div>
