@@ -70,6 +70,7 @@ export class Engine {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.mainCtx = this.ctx;
     this.opts = opts;
     this.reduced = !!opts.reducedMotion;
     this.world = buildWorld();
@@ -220,11 +221,21 @@ export class Engine {
 
   // ---- loop -----------------------------------------------------------------
   frame(now) {
-    const dt = Math.min(0.05, (now - this.last) / 1000);
-    this.last = now;
-    this.update(dt);
-    this.render();
-    this.opts.onFrame?.(this.camX, this.scale);
+    // rAF timestamps can trail performance.now() (e.g. in background tabs), so clamp dt
+    // to [0, 0.05]; a negative step would run the clock backwards.
+    const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000));
+    this.last = Math.max(this.last, now);
+    try {
+      this.update(dt);
+      this.render();
+      this.opts.onFrame?.(this.camX, this.scale);
+    } catch (err) {
+      // One bad frame must never stop the animation for good.
+      this.ctx = this.mainCtx;
+      this.ctx.globalAlpha = 1;
+      this.ctx.globalCompositeOperation = 'source-over';
+      if (!this.warned) { this.warned = true; console.error('[campus] frame error', err); }
+    }
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -665,8 +676,10 @@ export class Engine {
       if (x < -4 || x > W + 4) continue;
       const fade = l.rest > 4.5 ? Math.max(0, 1 - (l.rest - 4.5) / 1.5) : 1;
       ctx.globalAlpha = fade;
-      const frame = l.rest > 0 ? 1 : Math.floor(this.t * l.spin + l.ph) % 4;
+      const step = Math.floor(this.t * l.spin + l.ph);
+      const frame = l.rest > 0 ? 1 : ((step % 4) + 4) % 4;
       const shape = kind === 'fg' ? LEAF_FRAMES[frame] : LEAF_FRAMES_SMALL[frame % 2];
+      if (!shape) continue;
       for (const [dx, dy, d] of shape) px(ctx, x + dx, y + dy, d ? l.dark : l.col);
     }
     ctx.globalAlpha = 1;

@@ -12,7 +12,7 @@ export const HERO = {
   kicker: 'Hello, I am',
   name: ['NAVEEN', 'KAMATH'],
   sub: 'CSE @ Ohio State · Class of 2028',
-  tagline: 'Software engineer · ML & agent-safety researcher',
+  tagline: 'SWE intern @ JPMorgan Chase · ML & agent-safety researcher',
   blurb: 'Eight stops across campus. Walk around and see what I have built.',
 };
 
@@ -241,7 +241,7 @@ export const RIVALRY = {
   board: [
     { value: '8,600+', label: 'Users' },
     { value: '205K+', label: 'Votes' },
-    { value: '252K+', label: 'Impressions' },
+    { value: '250K+', label: 'Views' },
     { value: '<200ms', label: 'P50 latency' },
   ],
   recap: [

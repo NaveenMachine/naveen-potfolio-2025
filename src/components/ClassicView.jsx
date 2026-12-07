@@ -14,7 +14,7 @@ export default function ClassicView({ onPlay }) {
           <h1>Naveen Kamath</h1>
           <p>{HERO.tagline}</p>
           <div className="btn-row">
-            <button type="button" className="btn" onClick={onPlay}>Walk the campus ▶</button>
+            <button type="button" className="btn btn-walk" onClick={onPlay}>Walk the campus ▶</button>
             <a className="btn btn-ghost" href={resume} download="Naveen_Kamath_Resume.pdf">Résumé</a>
             <a className="btn btn-ghost" href={LINKS.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
             <a className="btn btn-ghost" href={LINKS.github} target="_blank" rel="noreferrer">GitHub</a>

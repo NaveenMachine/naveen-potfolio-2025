@@ -204,7 +204,7 @@ button { font: inherit; color: inherit; }
   padding: 14px 22px 10px;
   background: rgba(27, 29, 51, 0.94);
 }
-.info-box .label { font-size: 15px; letter-spacing: 0.14em; }
+.info-box .label { font-size: 14px; letter-spacing: 0.08em; }
 .info-box p { margin: 8px 0 4px; font-size: 21px; line-height: 1.35; }
 .btn-play {
   font-size: clamp(22px, 3vw, 30px);
@@ -739,6 +739,16 @@ body.is-classic { overflow: auto; }
 }
 .classic-hero .btn-ghost { background: var(--scarlet-d); box-shadow: inset 0 -4px 0 #4f1014; }
 .classic-hero .btn:not(.btn-ghost) { background: var(--navy); box-shadow: inset 0 -4px 0 var(--ink), inset 0 3px 0 var(--navy-3); }
+.classic-hero .btn.btn-walk {
+  font-size: 17px;
+  padding: 13px 24px 10px;
+  border-width: 4px;
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: inset 0 -5px 0 #b8862a, inset 0 3px 0 #ffe08a, 0 4px 0 var(--ink);
+  animation: nudge 1.6s steps(2) infinite;
+}
+@keyframes nudge { 50% { transform: translateY(-2px); } }
 .classic-toc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; }
 .classic-toc a { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cream); }
 .classic-section { margin: 26px 0; padding: 22px 24px 18px; }
@@ -802,4 +812,16 @@ body.is-classic { overflow: auto; }
 }
 @media (max-height: 640px) and (min-width: 641px) {
   .panel { top: 92px; max-height: calc(100vh - 92px - 76px); }
+}
+
+/* Short desktop windows (laptops, link-preview renders): keep the tagline box below the billboard. */
+@media (max-height: 820px) and (min-width: 641px) {
+  .bb-column { top: max(110px, 13vh); }
+  .board-inner { padding: 10px 12px 12px; }
+  .board-kicker, .board-sub { font-size: clamp(18px, 2.4vw, 30px); }
+  .board-name { font-size: clamp(44px, 7.4vw, 92px); margin: 2px 0 4px; }
+  .bb-cta { top: calc(var(--path-y, 80vh) - 212px); gap: 8px; }
+  .info-box { padding: 10px 18px 6px; }
+  .info-box p { font-size: 18px; margin-top: 4px; }
+  .btn-play { padding: 10px 40px 7px; }
 }
